@@ -19,7 +19,7 @@ export async function authorize(request,env) {
       consent.headers.set("Content-Type","text/html; charset=utf-8");
       consent.headers.set("Cache-Control","no-store");
       consent.headers.set("Referrer-Policy","no-referrer");
-      consent.headers.set("Content-Security-Policy","default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+      consent.headers.set("Content-Security-Policy","default-src 'none'; form-action 'self' https://chatgpt.com; frame-ancestors 'none'; base-uri 'none'");
       return new Response(`<!doctype html><html lang="zh"><meta charset="utf-8"><title>微信读书授权</title><h1>微信读书授权</h1><p>应用：${esc(details.clientName)}（${esc(details.clientDomain || "名称未经验证")}）</p><p>授权返回地址：${esc(details.redirectHost)}</p><p>权限：读取私人阅读记录、管理共读批注。仅在你主动发起连接且确认返回地址可信时授权。</p><p>请求范围：${esc(details.scope.join(", "))}</p><form method="post" action="/authorize"><input type="hidden" name="handle" value="${esc(consent.handle)}"><label>个人访问口令 <input type="password" name="password" autocomplete="current-password"></label><button name="decision" value="approve">授权</button><button name="decision" value="deny">拒绝</button></form></html>`,{headers:consent.headers});
     }
     if (request.method !== "POST") return fail("Method not allowed",405);
