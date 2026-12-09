@@ -35,3 +35,7 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "COREAD_KV"
 id = "48bb0b0536ad4aadb69c1d76ed75a47b"
+
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "125d2a0d194b411b9c0c7d7154813466"
