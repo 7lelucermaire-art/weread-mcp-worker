@@ -1,3 +1,5 @@
+import OAuthProvider from "@cloudflare/workers-oauth-provider";
+import { authorize } from "./oauth-consent.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
@@ -1155,7 +1157,7 @@ function b64urlJson(s) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-export default {
+const legacy = {
   async fetch(request, env) {
     const url = new URL(request.url);
 
@@ -1190,6 +1192,7 @@ export default {
     if (url.pathname !== "/mcp") return json({ error: "not found" }, 404);
 
     // Bearer 鉴权：配置了 MCP_AUTH_TOKEN 就强制校验
+    if (!env.MCP_AUTH_TOKEN) return json({error: 'authorization unavailable'},503);
     if (env.MCP_AUTH_TOKEN) {
       const auth = request.headers.get("authorization") || "";
       const got = auth.startsWith("Bearer ") ? auth.slice(7) : "";
@@ -1211,4 +1214,37 @@ export default {
       return json({ jsonrpc: "2.0", error: { code: -32603, message: `Internal error: ${e.message}` }, id: null }, 500);
     }
   },
+};
+
+const provider = new OAuthProvider({
+  apiRoute: "/mcp",
+  apiHandler: {
+    async fetch(request, env, ctx) {
+      if (!env.MCP_AUTH_TOKEN || ctx.props?.userId !== "owner" || !ctx.auth?.scope?.includes("weread")) return new Response("Forbidden",{status:403});
+      const headers = new Headers(request.headers);
+      headers.set("Authorization", "Bearer " + env.MCP_AUTH_TOKEN);
+      return legacy.fetch(new Request(request,{headers}),env);
+    }
+  },
+  defaultHandler: {
+    fetch(request,env) {
+      if (new URL(request.url).pathname === "/authorize") return authorize(request,env);
+      return legacy.fetch(request,env);
+    }
+  },
+  authorizeEndpoint: "/authorize",
+  tokenEndpoint: "/oauth/token",
+  clientRegistrationEndpoint: "/oauth/register",
+  scopesSupported: ["weread","offline_access"],
+  requiredScopes: ["weread"],
+  resourceMetadata: {
+    resource: "https://weread-mcp-worker.7lelucermaire.workers.dev/mcp",
+    authorization_servers: ["https://weread-mcp-worker.7lelucermaire.workers.dev"]
+  }
+});
+export default {
+  fetch(request,env,ctx) {
+    if (new URL(request.url).pathname === "/mcp" && env.MCP_AUTH_TOKEN && request.headers.get("Authorization") === "Bearer " + env.MCP_AUTH_TOKEN) return legacy.fetch(request,env);
+    return provider.fetch(request,env,ctx);
+  }
 };
