@@ -1,4 +1,4 @@
-name = "weread-mcp"
+name = "weread-mcp-worker"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 compatibility_flags = ["nodejs_compat"]
@@ -34,4 +34,4 @@ workers_dev = true
 # ---------------------------------------------------------------------------
 [[kv_namespaces]]
 binding = "COREAD_KV"
-id = "PASTE_YOUR_KV_NAMESPACE_ID"
+id = "48bb0b0536ad4aadb69c1d76ed75a47b"
